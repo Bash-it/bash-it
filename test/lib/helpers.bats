@@ -761,3 +761,31 @@ function __migrate_all_components() {
 	run _bash-it-aliases
 	assert_line "todo                 [ ]        todo.txt-cli abbreviations"
 }
+
+@test "helpers: _bash-it-doctor-check-profile-sourcing-grep matches common .bashrc sourcing forms" {
+	local form profile="${BATS_TEST_TMPDIR?}/profile"
+	# shellcheck disable=SC2016
+	local -a forms=(
+		'source ~/.bashrc'
+		'. ~/.bashrc'
+		'. "$HOME/.bashrc"'
+		'source "${HOME}/.bashrc"'
+		'source $HOME/.bashrc'
+	)
+	for form in "${forms[@]}"; do
+		printf '%s\n' "$form" > "$profile"
+		run _bash-it-doctor-check-profile-sourcing-grep "$profile"
+		assert_success
+	done
+}
+
+@test "helpers: _bash-it-doctor-check-profile-sourcing-grep fails without .bashrc sourcing" {
+	local profile="${BATS_TEST_TMPDIR?}/profile"
+	# shellcheck disable=SC2016
+	echo 'export PATH=$PATH:/opt/bin' > "$profile"
+	run _bash-it-doctor-check-profile-sourcing-grep "$profile"
+	assert_failure
+
+	run _bash-it-doctor-check-profile-sourcing-grep "${BATS_TEST_TMPDIR?}/missing"
+	assert_failure
+}

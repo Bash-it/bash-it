@@ -424,7 +424,12 @@ function _bash-it-doctor-check-profile-sourcing-grep() {
 	[[ ! -f "$profile_file" ]] && return 1
 
 	# Look for common patterns that source .bashrc
-	command grep -qE '(source|\.)\s+(~|\$HOME|"\$HOME")?/\.bashrc|if.*BASH_VERSION.*bashrc' "$profile_file"
+	# Explicit if/return: on bash 3.2.57 (macOS 14), a function whose last command is a
+	# failing `command <external>` aborts the caller's `if` under `set -e`.
+	if command grep -qE '(source|\.)\s+(~|\$HOME|"\$?{?HOME}?"?)?/\.bashrc' "$profile_file"; then
+		return 0
+	fi
+	return 1
 }
 
 function _bash-it-doctor-check-profile-sourcing-test() {
@@ -782,7 +787,7 @@ _bash-it-profile-load-parse-profile() {
 	while read -r -a line; do
 		((++num))
 		# Ignore comments and empty lines
-		[[ -z "${line[*]}" || "${line[*]}" =~ ^#.* ]] && continue
+		[[ -z "${line[*]:-}" || "${line[*]:-}" =~ ^#.* ]] && continue
 		enable_func="_enable-${line[0]}"
 		subdirectory=${line[0]}
 		component=${line[1]}
@@ -1304,7 +1309,7 @@ function _bash-it-find-in-ancestor() (
 		for kin in "$@"; do
 			if [[ -r "${PWD}/${kin}" ]]; then
 				printf '%s' "${PWD}"
-				return "$?"
+				return
 			fi
 		done
 		command cd .. || return "$?"
