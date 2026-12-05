@@ -202,7 +202,9 @@ function local_setup() {
 
 @test "helpers: a plugin whose binary is missing disables itself and loads cleanly" {
 	local plugin
+	# shellcheck disable=SC2329 # stubs are invoked by the sourced plugins
 	_binary_exists() { return 1; }
+	# shellcheck disable=SC2329
 	_command_exists() { return 1; }
 	for plugin in basher direnv fasd fzf goenv hub less-pretty-cat nodenv percol plenv rbenv textmate thefuck zoxide; do
 		_enable-plugin "${plugin}" &> /dev/null
@@ -230,6 +232,7 @@ function local_setup() {
 }
 
 @test "helpers: the cht-sh plugin disables itself when cht.sh is already installed" {
+	# shellcheck disable=SC2329 # stub is invoked by the sourced plugin
 	_binary_exists() { return 0; }
 	_enable-plugin "cht-sh" &> /dev/null
 	run source "${BASH_IT?}/plugins/available/cht-sh.plugin.bash"
