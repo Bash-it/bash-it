@@ -18,7 +18,7 @@ function gitstatus_on_disable() {
 
 function _bash-it-component-plugin-callback-on-init-gitstatus() {
 	# No scm-check
-	[[ ${SCM_CHECK?} == "true" ]] || return
+	[[ ${SCM_CHECK:-true} == "true" ]] || return
 
 	# non-interactive shell
 	[[ $- == *i* ]] || return
