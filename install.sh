@@ -35,7 +35,7 @@ function _bash-it-install-enable() {
 		file_name="${path##*/}"
 		while true; do
 			just_the_name="${file_name%".${file_type}.bash"}"
-			read -r -e -n 1 -p "Would you like to enable the $just_the_name $file_type? [y/N] " RESP
+			read -r -e -n 1 -p "Would you like to enable the $just_the_name $file_type? [y/N] " RESP || RESP=''
 			case $RESP in
 				[yY])
 					"$enable_func" "$just_the_name"
@@ -78,12 +78,12 @@ function _bash-it-install-ensure-bashrc-sourcing() {
 	# Not sourced, offer to add it
 	echo ""
 	echo -e "${echo_yellow:-}Warning: .bashrc is not sourced from $profile_file${echo_normal:-}"
-	echo "On macOS/BSD/Solaris, login shells won't load bash-it without this."
+	echo "Login shells will not load bash-it without this."
 	echo ""
 
 	if [[ -z "${silent:-}" ]]; then
 		local RESP
-		read -r -e -n 1 -p "Would you like to add .bashrc sourcing to $profile_file? [Y/n] " RESP
+		read -r -e -n 1 -p "Would you like to add .bashrc sourcing to $profile_file? [Y/n] " RESP || RESP=''
 		case $RESP in
 			[nN])
 				echo ""
@@ -110,6 +110,10 @@ function _bash-it-install-ensure-bashrc-sourcing() {
 
 	if ((profile_exists)); then
 		# Add the sourcing snippet to $profile_file (.bash_profile or maybe .profile)
+		# Start on a fresh line if the file doesn't end with one
+		if [[ -s "$profile_file" && -n "$(tail -c1 "$profile_file")" ]]; then
+			printf '\n' >> "$profile_file"
+		fi
 		cat >> "$profile_file" << 'EOF'
 # Source .bashrc if running bash and interactive
 if [ -n "${BASH_VERSION-}" ]; then
@@ -169,7 +173,7 @@ function _bash-it-install-backup-check() {
 
 	if [[ -z "${overwrite_backup:-}" ]]; then
 		while [[ -z "${silent:-}" ]]; do
-			read -e -n 1 -r -p "Would you like to overwrite the existing backup? This will delete your existing backup file ($HOME/$BACKUP_FILE) [y/N] " RESP
+			read -e -n 1 -r -p "Would you like to overwrite the existing backup? This will delete your existing backup file ($HOME/$BACKUP_FILE) [y/N] " RESP || RESP=''
 			case $RESP in
 				[yY])
 					overwrite_backup=true
@@ -200,7 +204,7 @@ function _bash-it-install-modify-config() {
 
 	if [[ -z "${silent:-}" ]]; then
 		while [[ -z "${append_to_config:-}" ]]; do
-			read -e -n 1 -r -p "Would you like to keep your $CONFIG_FILE and append bash-it templates at the end? [y/N] " choice
+			read -e -n 1 -r -p "Would you like to keep your $CONFIG_FILE and append bash-it templates at the end? [y/N] " choice || choice=''
 			case $choice in
 				[yY])
 					append_to_config=true

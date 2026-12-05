@@ -175,3 +175,37 @@ function local_setup_file() {
 	run bash -n "$HOME/.profile"
 	assert_success
 }
+
+@test "install: profile without trailing newline is not corrupted" {
+	cd "$BASH_IT"
+
+	printf 'export TEST_VAR=1' > "$HOME/.profile"
+
+	run ./install.sh --silent
+	assert_success
+
+	run cat "$HOME/.profile"
+	assert_line 'export TEST_VAR=1'
+}
+
+@test "install: profile sourcing is not appended twice" {
+	cd "$BASH_IT"
+
+	echo "test file content" > "$HOME/.profile"
+
+	run ./install.sh --silent
+	assert_success
+	run ./install.sh --silent --overwrite-backup
+	assert_success
+
+	run grep -c 'Source .bashrc' "$HOME/.profile"
+	assert_output 1
+}
+
+@test "install: prompts at end of input take their defaults" {
+	cd "$BASH_IT"
+
+	run ./install.sh < /dev/null
+	assert_success
+	assert_file_exist "$HOME/$BASH_IT_CONFIG_FILE"
+}

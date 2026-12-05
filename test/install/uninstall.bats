@@ -90,3 +90,14 @@ function local_setup() {
 
 	assert_equal "$md5_orig" "$md5_uninstall"
 }
+
+@test "uninstall: detect config file when BASH_IT_CONFIG_FILE is unset" {
+	unset BASH_IT_CONFIG_FILE
+
+	echo "test file content for backup" > "${HOME?}/.bashrc.bak"
+	echo "BASH_IT test file content" > "${HOME?}/.bashrc"
+
+	run "${BASH_IT?}/uninstall.sh"
+	assert_success
+	assert_output --partial "Your original ~/.bashrc has been restored."
+}
