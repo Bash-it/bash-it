@@ -25,6 +25,7 @@ function local_setup_file() {
 	cd "$BASH_IT"
 
 	run ./install.sh --silent
+	assert_success
 
 	assert_file_exist "$HOME/$BASH_IT_CONFIG_FILE"
 }
@@ -33,6 +34,7 @@ function local_setup_file() {
 	cd "$BASH_IT"
 
 	run ./install.sh --silent
+	assert_success
 
 	assert_link_exist "${BASH_IT?}/enabled/750---general.aliases.bash"
 	assert_link_exist "${BASH_IT?}/enabled/250---base.plugin.bash"
