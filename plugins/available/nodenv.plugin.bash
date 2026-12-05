@@ -3,9 +3,14 @@ cite about-plugin
 about-plugin 'load nodenv, if you are using it'
 url "https://github.com/nodenv/nodenv"
 
-export NODENV_ROOT="$HOME/.nodenv"
-pathmunge "$NODENV_ROOT/bin"
-
-if _command_exists nodenv; then
-	eval "$(nodenv init - bash)"
+if [[ -d "${NODENV_ROOT:=$HOME/.nodenv}/bin" ]]; then
+	export NODENV_ROOT
+	pathmunge "$NODENV_ROOT/bin"
 fi
+
+if ! _binary_exists nodenv; then
+	_bash-it-plugin-self-disable nodenv "Unable to locate 'nodenv'."
+	return 0
+fi
+
+eval "$(nodenv init - bash)"
