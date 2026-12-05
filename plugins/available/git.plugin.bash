@@ -210,7 +210,8 @@ function gittowork() {
 	param '1: the language/type of the project, used for determining the contents of the .gitignore file'
 	example '$ gittowork java'
 
-	result=$(curl -L "https://www.gitignore.io/api/$1" 2> /dev/null)
+	local result
+	result=$(curl -LsS "https://www.gitignore.io/api/$1") || return $?
 
 	if [[ "${result}" =~ ERROR ]]; then
 		echo "Query '$1' has no match. See a list of possible queries with 'gittowork list'"
