@@ -170,7 +170,7 @@ function git_stats {
 		echo "Number of commits per author:"
 		git --no-pager shortlog -sn --all
 		local author author_pattern
-		local -a authors=() log_opts=()
+		local -a authors=() log_opts=(--basic-regexp)
 		while IFS= read -r author; do
 			authors+=("$author")
 		done < <(git shortlog -sn --all | cut -f2-)
