@@ -5,7 +5,7 @@ url "https://github.com/Bash-it/bash-it"
 
 # extract file(s) from compressed status
 extract() {
-	local opt
+	local opt verbose='' filename filedirname targetdirname
 	local OPTIND=1
 	while getopts "hv" opt; do
 		case "$opt" in
@@ -19,7 +19,7 @@ End-Of-Usage
 				return
 				;;
 			v)
-				local -r verbose='v'
+				verbose='v'
 				;;
 			?)
 				extract -h >&2
@@ -41,9 +41,8 @@ End-Of-Usage
 			continue
 		fi
 
-		local -r filename=$(basename -- "$1")
-		local -r filedirname=$(dirname -- "$1")
-		local targetdirname
+		filename=$(basename -- "$1")
+		filedirname=$(dirname -- "$1")
 		# shellcheck disable=SC2001 # we don't depend on `extglob`...
 		targetdirname=$(sed 's/\(\.tar\.bz2$\|\.tbz$\|\.tbz2$\|\.tar\.gz$\|\.tgz$\|\.tar$\|\.tar\.xz$\|\.txz$\|\.tar\.Z$\|\.7z$\|\.nupkg$\|\.zip$\|\.war$\|\.jar$\)//g' <<< "$filename")
 		if [[ "$filename" == "$targetdirname" ]]; then
