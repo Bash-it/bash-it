@@ -10,6 +10,7 @@ You should be familiar with them in order to fully utilize Bash-it.
    :maxdepth: 1
 
    update
+   components
    search
    reload
    doctor
