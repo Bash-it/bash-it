@@ -30,6 +30,28 @@ function local_setup_file() {
 	assert_file_exist "$HOME/$BASH_IT_CONFIG_FILE"
 }
 
+@test "install: abort when the configuration directory cannot be created" {
+	cd "$BASH_IT"
+
+	touch "$HOME/file"
+
+	run env BASH_IT_CONFIG_FILE=file/sub/.bashrc ./install.sh --silent
+	assert_failure
+	assert_output --partial "Bash-it installation aborted"
+	assert_output --partial "BASH_IT_CONFIG_FILE=file/sub/.bashrc"
+	refute_output --partial "Installation finished successfully"
+}
+
+@test "install: no-modify-config skips creating the configuration directory" {
+	cd "$BASH_IT"
+
+	touch "$HOME/file"
+
+	run env BASH_IT_CONFIG_FILE=file/sub/.bashrc ./install.sh --silent --no-modify-config
+	assert_success
+	refute_output --partial "mkdir:"
+}
+
 @test "install: verify default plugins are enabled" {
 	cd "$BASH_IT"
 

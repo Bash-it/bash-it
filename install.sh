@@ -293,9 +293,13 @@ CONFIG_FILE=".bashrc"
 
 # overriding CONFIG_FILE:
 CONFIG_FILE="${BASH_IT_CONFIG_FILE:-"${CONFIG_FILE}"}"
-# create subdir if CONFIG_FILE has subdirectory components
-if [[ "${CONFIG_FILE%/*}" != "${CONFIG_FILE}" ]]; then
-	mkdir -p "${HOME}/${CONFIG_FILE%/*}"
+# Create the configuration directory only when writing the configuration.
+if [[ -z "${no_modify_config:-}" && "${CONFIG_FILE%/*}" != "${CONFIG_FILE}" ]]; then
+	mkdir -p "${HOME}/${CONFIG_FILE%/*}" || {
+		mkdir_status=$?
+		printf 'Bash-it installation aborted: could not create the directory for BASH_IT_CONFIG_FILE=%s.\n' "${CONFIG_FILE}" >&2
+		exit "${mkdir_status}"
+	}
 fi
 
 BACKUP_FILE="${CONFIG_FILE?}.bak"
