@@ -34,9 +34,8 @@ function local_setup_file() {
 	cd "$BASH_IT"
 
 	touch "$HOME/file"
-	export BASH_IT_CONFIG_FILE=file/sub/.bashrc
 
-	run ./install.sh --silent
+	run env BASH_IT_CONFIG_FILE=file/sub/.bashrc ./install.sh --silent
 	assert_failure
 	assert_output --partial "Bash-it installation aborted"
 	assert_output --partial "BASH_IT_CONFIG_FILE=file/sub/.bashrc"
@@ -47,9 +46,8 @@ function local_setup_file() {
 	cd "$BASH_IT"
 
 	touch "$HOME/file"
-	export BASH_IT_CONFIG_FILE=file/sub/.bashrc
 
-	run ./install.sh --silent --no-modify-config
+	run env BASH_IT_CONFIG_FILE=file/sub/.bashrc ./install.sh --silent --no-modify-config
 	assert_success
 	refute_output --partial "mkdir:"
 }
