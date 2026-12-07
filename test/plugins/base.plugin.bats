@@ -83,7 +83,7 @@ function local_setup_file() {
 
 @test 'plugins base: t() stores the item under ~/.local/state when XDG_STATE_HOME is unset' {
 	unset XDG_STATE_HOME
-	rm -rf "${HOME?}/.local/state/bash_it" "${HOME?}/.t"
+	rm -f "${HOME?}/.local/state/bash_it/todo.txt" "${HOME?}/.t"
 	cd "${BATS_TEST_TMPDIR?}"
 
 	run t "buy milk"
