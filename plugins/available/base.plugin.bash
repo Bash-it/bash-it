@@ -133,12 +133,15 @@ function t() {
 	param 'if not set, display todo item'
 	param '1: todo text'
 
-	local todotxt="${XDG_STATE_HOME:-~/.local/state}/bash_it/todo.txt"
+	local todotxt="${XDG_STATE_HOME:-${HOME?}/.local/state}/bash_it/todo.txt"
 
 	if _bash-it-component-item-is-enabled plugin todo; then
 		todo.sh "$@"
 		return
-	elif [[ ! -f "${todotxt}" && -f ~/.t ]]; then
+	fi
+
+	mkdir -p "${todotxt%/*}"
+	if [[ ! -f "${todotxt}" && -f ~/.t ]]; then
 		mv -vn ~/.t "${todotxt}" # Verbose, so the user knows. Don't overwrite, just in case.
 	fi
 
