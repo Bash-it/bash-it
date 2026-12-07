@@ -51,10 +51,13 @@ else
 		printf '\e[0;33m%s\e[0m\n' "Current ~/$CONFIG_FILE backed up to ~/$CONFIG_FILE.pre-uninstall.bak"
 	fi
 
-	test -w "${HOME?}/$BACKUP_FILE" \
-		&& cp -a "${HOME?}/$BACKUP_FILE" "${HOME?}/$CONFIG_FILE" \
-		&& rm "${HOME?}/$BACKUP_FILE" \
-		&& printf '\e[0;32m%s\e[0m\n' "Your original ~/$CONFIG_FILE has been restored."
+	if [[ ! -w "${HOME?}/$BACKUP_FILE" ]]; then
+		printf '%s\n' "Cannot restore ~/$CONFIG_FILE from ~/$BACKUP_FILE." >&2
+		exit 1
+	fi
+	cp -a "${HOME?}/$BACKUP_FILE" "${HOME?}/$CONFIG_FILE" || exit $?
+	rm "${HOME?}/$BACKUP_FILE" || exit $?
+	printf '\e[0;32m%s\e[0m\n' "Your original ~/$CONFIG_FILE has been restored."
 
 	printf '\e[0;33m%s\e[0m\n' "NOTE: If you had made changes since installing Bash-it, they are preserved in ~/$CONFIG_FILE.pre-uninstall.bak"
 fi
