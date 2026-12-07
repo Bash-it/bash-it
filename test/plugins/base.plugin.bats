@@ -1,4 +1,5 @@
 # shellcheck shell=bats
+# shellcheck disable=SC2030,SC2031 # intended behavior for BATS
 
 load "${MAIN_BASH_IT_DIR?}/test/test_helper.bash"
 
