@@ -38,7 +38,7 @@ function local_setup() {
 	printf '%s\n' "original configuration" > "$HOME/.bashrc.bak"
 
 	mkdir "$HOME/bin"
-	cat > "$HOME/bin/cp" <<'SH'
+	cat > "$HOME/bin/cp" << 'SH'
 #!/usr/bin/env bash
 if [[ $1 == -a ]]; then
 	exit 27
