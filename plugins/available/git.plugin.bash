@@ -169,35 +169,34 @@ function git_stats {
 	if [ -n "$(git symbolic-ref HEAD 2> /dev/null)" ]; then
 		echo "Number of commits per author:"
 		git --no-pager shortlog -sn --all
-		AUTHORS=$(git shortlog -sn --all | cut -f2 | cut -f1 -d' ')
-		LOGOPTS=""
-		if [ "$1" == '-w' ]; then
-			LOGOPTS="${LOGOPTS} -w"
+		local author author_pattern
+		local -a authors=() log_opts=(--basic-regexp)
+		while IFS= read -r author; do
+			authors+=("$author")
+		done < <(git shortlog -sn --all | cut -f2-)
+		if [[ ${1-} == -w ]]; then
+			log_opts+=(-w)
 			shift
 		fi
-		if [ "$1" == '-M' ]; then
-			LOGOPTS="${LOGOPTS} -M"
+		if [[ ${1-} == -M ]]; then
+			log_opts+=(-M)
 			shift
 		fi
-		if [ "$1" == '-C' ]; then
-			LOGOPTS="${LOGOPTS} -C --find-copies-harder"
-			shift
+		if [[ ${1-} == -C ]]; then
+			log_opts+=(-C --find-copies-harder)
 		fi
-		for a in ${AUTHORS}; do
+		for author in "${authors[@]}"; do
+			author_pattern=$(printf '%s\n' "$author" | sed 's/[][\\.^$*]/\\&/g')
 			echo '-------------------'
-			echo "Statistics for: ${a}"
+			echo "Statistics for: ${author}"
 			echo -n "Number of files changed: "
-			# shellcheck disable=SC2086
-			git log ${LOGOPTS} --all --numstat --format="%n" --author="${a}" | cut -f3 | sort -iu | wc -l
+			git log "${log_opts[@]}" --use-mailmap --all --numstat --format="%n" --author="^${author_pattern} <" | cut -f3 | sort -iu | wc -l
 			echo -n "Number of lines added: "
-			# shellcheck disable=SC2086
-			git log ${LOGOPTS} --all --numstat --format="%n" --author="${a}" | cut -f1 | awk '{s+=$1} END {print s}'
+			git log "${log_opts[@]}" --use-mailmap --all --numstat --format="%n" --author="^${author_pattern} <" | cut -f1 | awk '{s+=$1} END {print s}'
 			echo -n "Number of lines deleted: "
-			# shellcheck disable=SC2086
-			git log ${LOGOPTS} --all --numstat --format="%n" --author="${a}" | cut -f2 | awk '{s+=$1} END {print s}'
+			git log "${log_opts[@]}" --use-mailmap --all --numstat --format="%n" --author="^${author_pattern} <" | cut -f2 | awk '{s+=$1} END {print s}'
 			echo -n "Number of merges: "
-			# shellcheck disable=SC2086
-			git log ${LOGOPTS} --all --merges --author="${a}" | grep -c '^commit'
+			git log "${log_opts[@]}" --use-mailmap --all --merges --author="^${author_pattern} <" | grep -c '^commit'
 		done
 	else
 		echo "you're currently not in a git repository"
