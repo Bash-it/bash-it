@@ -40,9 +40,10 @@ BACKUP_FILE=$CONFIG_FILE.bak
 if [[ ! -e "${HOME?}/$BACKUP_FILE" ]]; then
 	printf '\e[0;33m%s\e[0m\n' "Backup file ~/$BACKUP_FILE not found."
 
-	test -w "${HOME?}/$CONFIG_FILE" \
-		&& mv "${HOME?}/$CONFIG_FILE" "${HOME?}/$CONFIG_FILE.uninstall" \
-		&& printf '\e[0;32m%s\e[0m\n' "Moved your ~/$CONFIG_FILE to ~/$CONFIG_FILE.uninstall."
+	if [[ -w "${HOME?}/$CONFIG_FILE" ]]; then
+		mv "${HOME?}/$CONFIG_FILE" "${HOME?}/$CONFIG_FILE.uninstall" || exit $?
+		printf '\e[0;32m%s\e[0m\n' "Moved your ~/$CONFIG_FILE to ~/$CONFIG_FILE.uninstall."
+	fi
 else
 	# Create a backup of the current config before restoring the old one
 	# Use -L to dereference symlinks (for homesick/dotfile managers)

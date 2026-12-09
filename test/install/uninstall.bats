@@ -32,6 +32,20 @@ function local_setup() {
 	assert_equal "$md5_bak" "$md5_conf"
 }
 
+@test "uninstall: report a failure to move the config when there is no backup" {
+	export BASH_IT_CONFIG_FILE=.bashrc
+	printf '%s\n' "export BASH_IT=/current" > "$HOME/.bashrc"
+
+	mkdir "$HOME/bin"
+	printf '#!/usr/bin/env bash\nexit 27\n' > "$HOME/bin/mv"
+	chmod +x "$HOME/bin/mv"
+	PATH="$HOME/bin:$PATH" run bash "${BASH_IT?}/uninstall.sh"
+
+	assert_equal "$status" 27
+	refute_output --partial "Uninstallation finished successfully"
+	assert_equal "$(cat "$HOME/.bashrc")" "export BASH_IT=/current"
+}
+
 @test "uninstall: run the uninstall script with existing backup 'bash_profile'" {
 	local md5_bak md5_conf
 	export BASH_IT_CONFIG_FILE=.bash_profile
