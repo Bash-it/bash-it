@@ -1,4 +1,5 @@
 # shellcheck shell=bats
+# shellcheck disable=SC2030,SC2031 # intended behavior for BATS
 
 load "${MAIN_BASH_IT_DIR?}/test/test_helper.bash"
 
@@ -79,4 +80,43 @@ function local_setup_file() {
 	# We can't use `assert_file_exist` here, since it only checks for a single file name.
 	assert [ -e "${file}_${stamp1}" \
 		-o -e "${file}_${stamp2}" ]
+}
+
+@test 'plugins base: t() stores the item under ~/.local/state when XDG_STATE_HOME is unset' {
+	unset XDG_STATE_HOME
+	rm -f "${HOME?}/.local/state/bash_it/todo.txt" "${HOME?}/.t"
+	cd "${BATS_TEST_TMPDIR?}"
+
+	run t "buy milk"
+	assert_success
+	assert_file_exist "${HOME?}/.local/state/bash_it/todo.txt"
+	assert_file_not_exist "${BATS_TEST_TMPDIR?}/~"
+
+	run t
+	assert_success
+	assert_output "buy milk"
+}
+
+@test 'plugins base: t() creates the bash_it directory under XDG_STATE_HOME' {
+	export XDG_STATE_HOME="${BATS_TEST_TMPDIR?}/state"
+	rm -f "${HOME?}/.t"
+
+	run t "water plants"
+	assert_success
+	assert_file_exist "${XDG_STATE_HOME?}/bash_it/todo.txt"
+
+	run t
+	assert_success
+	assert_output "water plants"
+}
+
+@test 'plugins base: t() moves an old ~/.t into the state directory' {
+	export XDG_STATE_HOME="${BATS_TEST_TMPDIR?}/state"
+	echo "old item" > "${HOME?}/.t"
+
+	run t
+	assert_success
+	assert_output --partial "old item"
+	assert_file_not_exist "${HOME?}/.t"
+	assert_file_exist "${XDG_STATE_HOME?}/bash_it/todo.txt"
 }
