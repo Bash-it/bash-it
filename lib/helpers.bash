@@ -1304,8 +1304,8 @@ function _bash-it-find-in-ancestor() (
 	: _example '_bash-it-find-in-ancestor GNUmakefile Makefile makefile'
 
 	local kin
-	# To keep things simple, we do not search the root dir.
-	while [[ "${PWD}" != '/' ]]; do
+	# Bash preserves a leading double slash, so cd .. can leave PWD at //.
+	while [[ "${PWD}" != '/' && "${PWD}" != '//' ]]; do
 		for kin in "$@"; do
 			if [[ -r "${PWD}/${kin}" ]]; then
 				printf '%s' "${PWD}"

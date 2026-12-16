@@ -792,3 +792,14 @@ function __migrate_all_components() {
 	run _bash-it-doctor-check-profile-sourcing-grep "${BATS_TEST_TMPDIR?}/missing"
 	assert_failure
 }
+
+@test "helpers: _bash-it-find-in-ancestor skips both spellings of root" {
+	# A readable target makes a regression fail immediately instead of looping.
+	local root
+	for root in / //; do
+		cd "$root" || return 1
+		run _bash-it-find-in-ancestor .
+		assert_failure 1
+		assert_output ""
+	done
+}
