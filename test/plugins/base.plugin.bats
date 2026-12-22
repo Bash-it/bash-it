@@ -36,6 +36,18 @@ function local_setup_file() {
 	[[ $output == l? ]]
 }
 
+@test 'plugins base: pickfrom() can select an unterminated last line' {
+	local stub_file="${BATS_TEST_TMPDIR?}/stub_file"
+	printf 'first\nlast' > "$stub_file"
+
+	# Unsetting RANDOM removes its special behavior, making the last index deterministic.
+	unset RANDOM
+	RANDOM=32767
+	run pickfrom "$stub_file"
+	assert_success
+	assert_output 'last'
+}
+
 @test 'plugins base: mkcd()' {
 	cd "${BATS_TEST_TMPDIR?}"
 	declare -r dir_name="-dir_with_dash"
