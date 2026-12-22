@@ -53,7 +53,7 @@ function pickfrom() {
 	if [[ ! -r "$file" ]]; then
 		reference "${FUNCNAME[0]}" && return
 	fi
-	length="$(wc -l < "$file")"
+	length="$(command awk 'END { print NR }' < "$file")"
 	n=$((RANDOM * length / 32768 + 1))
 	head -n "$n" "$file" | tail -1
 }
