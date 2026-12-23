@@ -28,6 +28,18 @@ function local_setup_file() {
 	[[ $mask_ip == 'Your public IP is:  ?.?.?.? ' ]]
 }
 
+@test 'plugins base: pickfrom() fails on an unreadable file' {
+	run pickfrom "${BATS_TEST_TMPDIR?}/missing"
+	assert_failure
+	assert_output "pickfrom: cannot read file: ${BATS_TEST_TMPDIR?}/missing"
+}
+
+@test 'plugins base: pickfrom() shows help without a filename' {
+	run pickfrom
+	assert_success
+	assert_output --partial 'picks random line from file'
+}
+
 @test 'plugins base: pickfrom()' {
 	stub_file="${BATS_TEST_TMPDIR?}/stub_file"
 	printf "l1\nl2\nl3" > "$stub_file"
