@@ -50,8 +50,11 @@ function pickfrom() {
 	group 'base'
 	local file=${1:-}
 	local -i n=0 length
-	if [[ ! -r "$file" ]]; then
+	if [[ -z "$file" ]]; then
 		reference "${FUNCNAME[0]}" && return
+	elif [[ ! -r "$file" ]]; then
+		echo "${FUNCNAME[0]}: cannot read file: $file" >&2
+		return 1
 	fi
 	length="$(wc -l < "$file")"
 	n=$((RANDOM * length / 32768 + 1))
