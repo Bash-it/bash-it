@@ -3,8 +3,7 @@
 # Displays the prompt from each _Bash It_ theme.
 
 function _bash-it-preview() {
-	local -x BASH_IT_THEME # -x: the preview shell must inherit it
-	local BASH_IT_LOG_LEVEL
+	local -x BASH_IT_THEME BASH_IT_LOG_LEVEL # -x: the preview shell must inherit them
 	local themes IFS=$'\n' cur
 
 	if [[ $# -gt '0' ]]; then
@@ -25,7 +24,7 @@ function _bash-it-preview() {
 	# shellcheck disable=SC2034
 	for BASH_IT_THEME in "${themes[@]}"; do
 		BASH_IT_LOG_LEVEL=0
-		bash --init-file "${BASH_IT?}/bash_it.sh" -i <<< '_bash-it-flash-term "${#BASH_IT_THEME}" "${BASH_IT_THEME}"'
+		bash --init-file "${BASH_IT?}/bash_it.sh" -i <<< '_bash-it-flash-term "${#BASH_IT_THEME}" "${BASH_IT_THEME}"; printf "\n"'
 	done
 }
 
