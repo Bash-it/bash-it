@@ -94,6 +94,20 @@ function local_setup_file() {
 	assert_success
 }
 
+@test "_bash-it-component-item-is-enabled() - accepts singular and plural component types" {
+	local component
+	run bash-it enable alias git
+	run bash-it enable plugin git
+	run bash-it enable completion git
+
+	for component in alias aliases plugin plugins completion completions; do
+		run _bash-it-component-item-is-enabled "${component}" git
+		assert_success
+		run _bash-it-component-item-is-enabled "${component}" svn
+		assert_failure
+	done
+}
+
 @test "_bash-it-component-item-is-disabled() - for a disabled item" {
 	run _bash-it-component-item-is-disabled alias svn
 	assert_success

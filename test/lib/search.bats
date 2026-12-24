@@ -96,3 +96,26 @@ function local_setup() {
 	assert_success
 	assert_line -n 0 -p '✓'
 }
+
+@test "search: enabled plugins and completions are marked, and --disable disables them" {
+	run _enable-alias git
+	run _enable-plugin git
+	run _enable-completion git
+
+	run _bash-it-search '@git' --no-color
+	assert_success
+	assert_line -n 0 -p 'aliases: git ✓'
+	assert_line -n 1 -p 'plugins: git ✓'
+	assert_line -n 2 -p 'completions: git ✓'
+
+	run _bash-it-search '@git' --disable --no-color
+	assert_success
+	run ls "${BASH_IT_CONFIG?}/enabled"
+	refute_output --partial 'git'
+
+	run _bash-it-search '@git' --no-color
+	assert_success
+	assert_line -n 0 '      aliases: git   '
+	assert_line -n 1 '      plugins: git   '
+	assert_line -n 2 '  completions: git   '
+}
