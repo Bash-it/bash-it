@@ -135,3 +135,30 @@ function local_setup() {
 	run bash -c 'set -u; source "$1"; git_stats' _ "${BASH_IT?}/plugins/available/git.plugin.bash"
 	assert_output --partial 'Statistics for: Jordan Avery'
 }
+
+# git_rollback ends the shell with SIGINT when it refuses, so run it in its own.
+function run_git_rollback() {
+	run bash -c 'source "$1"; git_rollback "$2"' _ "${BASH_IT?}/plugins/available/git.plugin.bash" "$1"
+}
+
+@test "plugins git: git_rollback resets to an existing commit" {
+	commit_as "Avery" a@example.com one.txt 1
+	first="$(git rev-parse HEAD)"
+	commit_as "Avery" a@example.com two.txt 1
+
+	run_git_rollback "${first}" <<< $'Y\nN'
+	assert_success
+	refute_output --partial "does not exist"
+	assert_equal "$(git rev-parse HEAD)" "${first}"
+	assert_file_not_exist two.txt
+}
+
+@test "plugins git: git_rollback refuses a commit that does not exist" {
+	commit_as "Avery" a@example.com one.txt 1
+	head="$(git rev-parse HEAD)"
+
+	run_git_rollback no-such-commit <<< $'Y\nN'
+	assert_failure
+	assert_output "Commit no-such-commit does not exist"
+	assert_equal "$(git rev-parse HEAD)" "${head}"
+}
