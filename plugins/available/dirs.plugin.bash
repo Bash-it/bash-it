@@ -123,7 +123,8 @@ function R() {
 	}
 
 	# literal prefix match, so that entries with invalid names can still be removed
-	prefix="$1=" command awk 'index($0, ENVIRON["prefix"]) != 1' "${BASH_IT_DIRS_BKS?}" > "${BASH_IT_DIRS_BKS?}.new" || return
+	# not an env assignment: bash 3.2 drops one before `command` under a DEBUG trap
+	command awk 'BEGIN { p = ARGV[1]; delete ARGV[1] } index($0, p) != 1' "$1=" "${BASH_IT_DIRS_BKS?}" > "${BASH_IT_DIRS_BKS?}.new" || return
 	command mv "${BASH_IT_DIRS_BKS?}.new" "${BASH_IT_DIRS_BKS?}"
 }
 
