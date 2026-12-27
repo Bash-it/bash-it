@@ -106,7 +106,10 @@ function S() {
 
 	sed "/^$1=/d" "${BASH_IT_DIRS_BKS?}" > "${BASH_IT_DIRS_BKS?}.new" || return
 	command mv "${BASH_IT_DIRS_BKS?}.new" "${BASH_IT_DIRS_BKS?}" || return
-	echo "$1"=\""${PWD}"\" >> "${BASH_IT_DIRS_BKS?}"
+	# escape what stays active inside double quotes, so that sourcing cannot run the path
+	local dir
+	dir="$(printf '%s' "${PWD}" | command sed 's/[\\"$`]/\\&/g')"
+	echo "$1"=\""${dir}"\" >> "${BASH_IT_DIRS_BKS?}"
 	# shellcheck disable=SC1090
 	source "${BASH_IT_DIRS_BKS?}"
 }

@@ -21,6 +21,7 @@ function common_setup_file() {
 	XDG_DUMMY="" BASH_IT_DUMMY=""    # avoid possible invalid reference:
 	unset "${!XDG_@}" "${!BASH_IT@}" # unset all BASH_IT* and XDG_* variables
 	unset GIT_HOSTING NGINX_PATH IRC_CLIENT TODO SCM_CHECK
+	unset GREP_OPTIONS # BSD grep still obeys it, which changes what `bash-it search` matches
 
 	# Some tools, e.g. `git` use configuration files from the $HOME directory,
 	# which interferes with our tests. The only way to keep `git` from doing
