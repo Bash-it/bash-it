@@ -98,8 +98,14 @@ function S() {
 		return 1
 	}
 
+	# the file is sourced, so the name has to be a valid variable name
+	[[ $1 =~ ^[a-zA-Z_][a-zA-Z0-9_]*$ ]] || {
+		echo "${FUNCNAME[0]}: invalid bookmark name '$1' (use letters, digits and _)"
+		return 1
+	}
+
 	sed "/^$1=/d" "${BASH_IT_DIRS_BKS?}" > "${BASH_IT_DIRS_BKS?}.new" || return
-	command mv "${BASH_IT_DIRS_BKS?}.new" "${BASH_IT_DIRS_BKS?}"
+	command mv "${BASH_IT_DIRS_BKS?}.new" "${BASH_IT_DIRS_BKS?}" || return
 	echo "$1"=\""${PWD}"\" >> "${BASH_IT_DIRS_BKS?}"
 	# shellcheck disable=SC1090
 	source "${BASH_IT_DIRS_BKS?}"
@@ -116,7 +122,8 @@ function R() {
 		return 1
 	}
 
-	sed "/^$1=/d" "${BASH_IT_DIRS_BKS?}" > "${BASH_IT_DIRS_BKS?}.new" || return
+	# literal prefix match, so that entries with invalid names can still be removed
+	prefix="$1=" command awk 'index($0, ENVIRON["prefix"]) != 1' "${BASH_IT_DIRS_BKS?}" > "${BASH_IT_DIRS_BKS?}.new" || return
 	command mv "${BASH_IT_DIRS_BKS?}.new" "${BASH_IT_DIRS_BKS?}"
 }
 
