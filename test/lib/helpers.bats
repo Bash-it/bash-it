@@ -395,6 +395,27 @@ function local_setup() {
 	assert_link_exist "${BASH_IT?}/enabled/750---general.aliases.bash"
 }
 
+@test "helpers: profile load enables the last component without a final newline" {
+	printf '%s\n%s' 'plugins base' 'aliases general' > "${BASH_IT?}/profiles/test-no-newline.bash_it"
+
+	run bash-it profile load test-no-newline
+	assert_success
+	assert_link_exist "${BASH_IT?}/enabled/250---base.plugin.bash"
+	assert_link_exist "${BASH_IT?}/enabled/750---general.aliases.bash"
+}
+
+@test "helpers: profile load rejects an invalid last component without a final newline" {
+	run _enable-alias "general"
+	assert_success
+	printf '%s\n%s' 'plugins base' 'aliases no-such-alias' > "${BASH_IT?}/profiles/test-no-newline.bash_it"
+
+	run bash-it profile load test-no-newline
+	assert_failure
+	assert_line -p "Bad line(#2) in profile, aborting load..."
+	assert_link_exist "${BASH_IT?}/enabled/750---general.aliases.bash"
+	assert_link_not_exist "${BASH_IT?}/enabled/250---base.plugin.bash"
+}
+
 @test "helpers: profile load corrupted profile file: bad component" {
 	run _bash-it-profile-load "test-bad-component"
 	assert_line -n 1 -p "Bad line(#12) in profile, aborting load..."
