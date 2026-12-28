@@ -12,17 +12,13 @@ if ! _binary_exists terraform && ! _binary_exists tofu; then
 fi
 
 # Handle terraform completion if available and not already managed
-if _binary_exists terraform; then
-	_bash-it-completion-helper-sufficient terraform || {
-		# Terraform completes itself
-		complete -C terraform terraform
-	}
+if _binary_exists terraform && _bash-it-completion-helper-sufficient terraform; then
+	# Terraform completes itself
+	complete -C terraform terraform
 fi
 
 # Handle tofu completion if available and not already managed
-if _binary_exists tofu; then
-	_bash-it-completion-helper-sufficient tofu || {
-		# OpenTofu completes itself
-		complete -C tofu tofu
-	}
+if _binary_exists tofu && _bash-it-completion-helper-sufficient tofu; then
+	# OpenTofu completes itself
+	complete -C tofu tofu
 fi
