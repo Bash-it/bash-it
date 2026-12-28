@@ -81,6 +81,7 @@ function local_setup() {
 }
 
 @test "plugins dirs: S saves a directory name with shell characters without running it" {
+	# shellcheck disable=SC2016 # the name must stay literal
 	local dir="${BATS_TEST_TMPDIR?}/"'a $(touch ran1) `touch ran2` "q" \b $HOME'
 	mkdir "${dir}"
 	cd "${dir}" || return 1
@@ -89,5 +90,6 @@ function local_setup() {
 
 	assert_file_not_exist "${dir}/ran1"
 	assert_file_not_exist "${dir}/ran2"
+	# shellcheck disable=SC2154 # assigned by sourcing the bookmarks file
 	assert_equal "${odd}" "${dir}"
 }
