@@ -44,7 +44,7 @@ function git_rollback() {
 	group 'git'
 
 	function is_clean() {
-		if [[ $(git diff --shortstat 2> /dev/null | tail -n1) != "" ]]; then
+		if [[ $(git diff --shortstat 2> /dev/null | tail -n1) != "" ]] || ! git diff --cached --quiet; then
 			echo "Your branch is dirty, please commit your changes"
 			kill -INT $$
 		fi

@@ -162,3 +162,20 @@ function run_git_rollback() {
 	assert_output "Commit no-such-commit does not exist"
 	assert_equal "$(git rev-parse HEAD)" "${head}"
 }
+
+@test "plugins git: git_rollback refuses to run with staged changes" {
+	commit_as "Avery" a@example.com one.txt 1
+	first="$(git rev-parse HEAD)"
+	commit_as "Avery" a@example.com two.txt 1
+	head="$(git rev-parse HEAD)"
+	echo "staged edit" > one.txt
+	echo "staged file" > three.txt
+	git add one.txt three.txt
+
+	run_git_rollback "${first}" <<< $'Y\nN'
+	assert_failure
+	assert_output "Your branch is dirty, please commit your changes"
+	assert_equal "$(git rev-parse HEAD)" "${head}"
+	assert_equal "$(cat one.txt)" "staged edit"
+	assert_equal "$(cat three.txt)" "staged file"
+}
