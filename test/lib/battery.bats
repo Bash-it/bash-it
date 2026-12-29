@@ -382,3 +382,39 @@ function setup_WMIC {
 	run battery_percentage
 	assert_output "-1"
 }
+
+function setup_battery_charge {
+	setup_command_exists "pmset"
+	export normal='<normal>' green='<green>' yellow='<yellow>' red='<red>'
+}
+
+@test 'plugins battery: battery-charge is full at 90, 99 and 100 percent' {
+	setup_battery_charge
+
+	for percent in 90 99 100; do
+		setup_pmset "${percent}%"
+		run battery_charge
+		assert_success
+		assert_output '<green>▸▸▸▸▸<normal>'
+	done
+}
+
+@test 'plugins battery: battery-charge preserves lower levels and missing data' {
+	setup_battery_charge
+
+	setup_pmset '10%'
+	run battery_charge
+	assert_output '<green>▸<normal>▹▹▹▹<normal>'
+
+	setup_pmset '00%'
+	run battery_charge
+	assert_output '<yellow>▸<normal>▹▹▹▹<normal>'
+
+	setup_pmset ''
+	run battery_charge
+	assert_output '<red>UNPLG<normal>'
+
+	setup_command_exists 'fooooo'
+	run battery_charge
+	assert_output ''
+}
