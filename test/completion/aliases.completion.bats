@@ -162,3 +162,39 @@ function local_setup_file() {
 	_alias_completion::creload creload mi creload || true
 	assert_equal "${COMPREPLY[*]}" "creload_cmd sub mi"
 }
+
+# The plugin generates shell code from whatever is registered at load time, so this feeds it awkward
+# completion specs and every alias shipped with bash-it, then loads it a second time.
+@test "alias-completion: awkward specs and every bash-it alias load without errors, and reload alike" {
+	local file value first n=0 err="${BATS_TEST_TMPDIR?}/err" marker="${BATS_TEST_TMPDIR?}/executed"
+	function _alias_test_command() { :; }
+
+	for value in 'a -C b' 'a -F b' '-C' "it's -C here" 'a;b' 'a|b' '{' '"' "\$(touch '${marker}')"; do
+		n=$((n + 1))
+		complete -W "${value}" "words${n}_cmd"
+		complete -C "_alias_test_command $(printf '%q' "${value}")" "external${n}_cmd"
+		# shellcheck disable=SC2139 # expand now
+		alias "words${n}=words${n}_cmd sub" "external${n}=external${n}_cmd sub" "bare${n}=external${n}_cmd"
+	done
+
+	for file in "${BASH_IT?}"/aliases/available/*.bash; do
+		# shellcheck disable=SC1090
+		source "${file}" > /dev/null 2>&1 || true
+	done
+	# give every aliased command a completion, so that each alias goes through the generator
+	for first in $(alias -p | sed -n "s/^alias [^=]*='\([A-Za-z0-9_.-]*\)[ '].*/\1/p" | sort -u); do
+		complete -p "${first}" &> /dev/null || complete -C _alias_test_command -- "${first}"
+	done
+
+	set +e
+	load "${BASH_IT?}/completion/available/aliases.completion.bash" 2> "${err}"
+	complete -p | sort > "${BATS_TEST_TMPDIR?}/first"
+	_bash-it-component-completion-callback-on-init-aliases 2>> "${err}"
+	set -e
+
+	run cat "${err}"
+	assert_output ""
+	run diff "${BATS_TEST_TMPDIR?}/first" <(complete -p | sort)
+	assert_output ""
+	assert_file_not_exist "${marker}"
+}
