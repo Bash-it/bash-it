@@ -105,7 +105,10 @@ function S() {
 	}
 
 	R "$1" || return
-	echo "$1"=\""${PWD}"\" >> "${BASH_IT_DIRS_BKS?}"
+	# escape what stays active inside double quotes, so that sourcing cannot run the path
+	local dir
+	dir="$(printf '%s' "${PWD}" | command sed 's/[\\"$`]/\\&/g')"
+	echo "$1"=\""${dir}"\" >> "${BASH_IT_DIRS_BKS?}"
 	# shellcheck disable=SC1090
 	source "${BASH_IT_DIRS_BKS?}"
 }
