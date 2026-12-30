@@ -86,3 +86,29 @@ function local_setup_file() {
 	assert_line --index 0 "probecmd"
 	assert_line --index 2 "arg"
 }
+
+@test "alias-completion: a command that completes itself gets the words of the alias" {
+	function _alias_test_command() {
+		printf '%s\n' "args=$*" "line=$(printenv COMP_LINE)" "point=$(printenv COMP_POINT)"
+	}
+	complete -o nospace -C _alias_test_command ctest_cmd
+	alias ctest="ctest_cmd config use-context"
+
+	# The init callback ends a 'read -d ""' at EOF (status 1); see the test above.
+	set +e
+	load "${BASH_IT?}/completion/available/aliases.completion.bash"
+	set -e
+
+	run complete -p ctest
+	assert_success
+	assert_output "complete -o nospace -F _alias_completion::ctest ctest"
+
+	# shellcheck disable=SC2030,SC2031 # each test sets its own COMP_WORDS
+	COMP_WORDS=(ctest mi) COMP_CWORD=1 COMP_LINE="ctest mi" COMP_POINT=8
+	COMPREPLY=()
+	_alias_completion::ctest ctest mi ctest || true
+	run printf '%s\n' "${COMPREPLY[@]}"
+	assert_line --index 0 "args=ctest_cmd mi use-context"
+	assert_line --index 1 "line=ctest_cmd config use-context mi"
+	assert_line --index 2 "point=31"
+}

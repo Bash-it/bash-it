@@ -7,11 +7,22 @@ about-plugin 'Automatic completion of aliases'
 # http://superuser.com/a/437508/119764
 # http://stackoverflow.com/a/1793178/1228454
 
+# Complete with an external command, the way bash does it for `complete -C`.
+# The first argument is the command, the others are the three arguments bash passes to it.
+function _bash-it-alias-completion-command() {
+	local compl_command="${1?}"
+	shift
+	IFS=$'\n' read -d '' -ra COMPREPLY < <(
+		export COMP_LINE COMP_POINT COMP_KEY COMP_TYPE
+		eval "$compl_command \"\$@\""
+	)
+}
+
 # Automatically add completion for all aliases to commands having completion functions
 function _bash-it-component-completion-callback-on-init-aliases() {
 	local aliasCommandFunction namespace="alias_completion"
 	local tmp_file completion_loader alias_name line completions chars
-	local alias_arg_words new_completion compl_func compl_wrapper alias_defn
+	local alias_arg_words new_completion compl_func compl_call compl_wrapper alias_defn
 	local alias_cmd_quoted alias_args_quoted alias_last_word_quoted
 
 	# create array of function completion triggers, keeping multi-word triggers together
@@ -92,6 +103,15 @@ function _bash-it-component-completion-callback-on-init-aliases() {
 
 		compl_func="${new_completion/#* -F /}"
 		compl_func="${compl_func%% *}"
+		compl_call="\"$compl_func\""
+		if [[ -n $alias_args && "$new_completion" == *" -C "* && "$new_completion" != *" -F "* ]]; then
+			# An external command does the completion (terraform, vault, aws, ...). It reads COMP_LINE,
+			# so call it from a wrapper function too. `complete -p` prints the command quoted.
+			compl_func="_bash-it-alias-completion-command"
+			compl_call="${new_completion#* -C }"
+			compl_call="$compl_func ${compl_call% *}"
+			new_completion="${new_completion%% -C *} -F $compl_func $alias_cmd"
+		fi
 		# avoid recursive call loops by ignoring our own functions
 		if [[ "${compl_func#_"$namespace"::}" == "$compl_func" ]]; then
 			compl_wrapper="_${namespace}::${alias_name}"
@@ -126,7 +146,7 @@ function _bash-it-component-completion-callback-on-init-aliases() {
                         (( COMP_POINT -= \${#COMP_LINE} ))
                         COMP_LINE=\${COMP_LINE/$alias_name/$alias_cmd_quoted' '$alias_args_quoted}
                         (( COMP_POINT += \${#COMP_LINE} ))
-                        \"$compl_func\" $alias_cmd_quoted \"\$compl_word\" \"\$prec_word\"
+                        $compl_call $alias_cmd_quoted \"\$compl_word\" \"\$prec_word\"
                     }" >> "$tmp_file"
 			fi
 			new_completion="${new_completion/ -F $compl_func / -F $compl_wrapper }"
