@@ -88,6 +88,7 @@ function local_setup_file() {
 }
 
 @test "alias-completion: a command that completes itself gets the words of the alias" {
+	# shellcheck disable=SC2329 # called by the completion
 	function _alias_test_command() {
 		printf '%s\n' "args=$*" "line=$(printenv COMP_LINE)" "point=$(printenv COMP_POINT)"
 	}
@@ -114,6 +115,7 @@ function local_setup_file() {
 }
 
 @test "alias-completion: a command that completes itself may take arguments" {
+	# shellcheck disable=SC2329 # called by the completion
 	function _alias_test_command() {
 		printf '[%s]' "$@"
 	}
@@ -144,6 +146,7 @@ function local_setup_file() {
 }
 
 @test "alias-completion: an alias that gains arguments is completed anew on reload" {
+	# shellcheck disable=SC2329 # called by the completion
 	function _alias_test_command() {
 		printenv COMP_LINE
 	}
