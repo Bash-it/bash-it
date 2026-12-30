@@ -136,6 +136,73 @@ function local_setup() {
 	assert_output --partial 'Statistics for: Jordan Avery'
 }
 
+# A repository where going back to HEAD~1 changes one.txt and brings back two.txt.
+function setup_git_revert() {
+	commit_as "Avery" a@example.com one.txt 1
+	commit_as "Avery" a@example.com two.txt 1
+	commit_as "Avery" a@example.com other.txt 1
+	git rm -q two.txt
+	commit_as "Avery" a@example.com one.txt 1
+	head="$(git rev-parse HEAD)"
+}
+
+@test "plugins git: git_revert commits an earlier state and keeps other local changes" {
+	setup_git_revert
+	echo "my edit" > other.txt
+	echo "my file" > untracked.txt
+
+	run git_revert HEAD~1
+	assert_success
+	assert_equal "$(git log -1 --format=%s)" "Revert to HEAD~1"
+	assert_equal "$(git rev-parse HEAD~1)" "${head}"
+	assert_equal "$(git rev-parse 'HEAD^{tree}')" "$(git rev-parse 'HEAD~2^{tree}')"
+	assert_equal "$(git status --porcelain)" $' M other.txt\n?? untracked.txt'
+	assert_equal "$(cat other.txt untracked.txt)" $'my edit\nmy file'
+}
+
+@test "plugins git: git_revert refuses a commit that does not exist" {
+	setup_git_revert
+	echo "my edit" > one.txt
+
+	run git_revert no-such-commit
+	assert_failure
+	assert_output "Commit no-such-commit does not exist"
+	assert_equal "$(git rev-parse HEAD)" "${head}"
+	assert_equal "$(cat one.txt)" "my edit"
+}
+
+@test "plugins git: git_revert refuses to overwrite local changes" {
+	setup_git_revert
+
+	echo "my edit" > one.txt
+	run git_revert HEAD~1
+	assert_failure
+	assert_equal "$(git rev-parse HEAD)" "${head}"
+	assert_equal "$(git status --porcelain)" " M one.txt"
+	assert_equal "$(cat one.txt)" "my edit"
+
+	git checkout -q one.txt
+	echo "my file" > two.txt
+	run git_revert HEAD~1
+	assert_failure
+	assert_equal "$(git rev-parse HEAD)" "${head}"
+	assert_equal "$(git status --porcelain)" "?? two.txt"
+	assert_equal "$(cat two.txt)" "my file"
+}
+
+@test "plugins git: git_revert refuses to run with staged changes" {
+	setup_git_revert
+	echo "staged edit" > other.txt
+	git add other.txt
+
+	run git_revert HEAD~1
+	assert_failure
+	assert_output "You have staged changes, please commit or unstage them"
+	assert_equal "$(git rev-parse HEAD)" "${head}"
+	assert_equal "$(git status --porcelain)" "M  other.txt"
+	assert_equal "$(cat other.txt)" "staged edit"
+}
+
 # git_rollback ends the shell with SIGINT when it refuses, so run it in its own.
 function run_git_rollback() {
 	run bash -c 'source "$1"; git_rollback "$2"' _ "${BASH_IT?}/plugins/available/git.plugin.bash" "$1"
