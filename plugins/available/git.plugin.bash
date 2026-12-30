@@ -70,7 +70,7 @@ function git_rollback() {
 					;;
 				[nN])
 					echo "Rolling back to commit ${1} with a clean working tree"
-					git reset --hard "$1"
+					git reset --keep "$1" # unlike --hard, spares untracked files in the way
 					break
 					;;
 				*)

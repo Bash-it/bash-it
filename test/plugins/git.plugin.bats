@@ -179,3 +179,17 @@ function run_git_rollback() {
 	assert_equal "$(cat one.txt)" "staged edit"
 	assert_equal "$(cat three.txt)" "staged file"
 }
+
+@test "plugins git: git_rollback does not overwrite an untracked file" {
+	commit_as "Avery" a@example.com one.txt 1
+	first="$(git rev-parse HEAD)"
+	git rm -q one.txt
+	git commit -qm "remove one"
+	head="$(git rev-parse HEAD)"
+	echo "precious" > one.txt
+
+	run_git_rollback "${first}" <<< $'Y\nN'
+	assert_output --partial "would be overwritten"
+	assert_equal "$(git rev-parse HEAD)" "${head}"
+	assert_equal "$(cat one.txt)" "precious"
+}
