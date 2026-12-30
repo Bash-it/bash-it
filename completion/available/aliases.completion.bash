@@ -18,12 +18,23 @@ function _bash-it-alias-completion-command() {
 	)
 }
 
+# Whether a `complete -p` line is for an external command. Quoted text is dropped first,
+# so that a "-C" inside a word list or another argument does not count.
+function _bash-it-alias-completion-is-external() {
+	local options="${1?}" quoted="'[^']*'|\\\\."
+	while [[ $options =~ $quoted ]]; do
+		options="${options/"${BASH_REMATCH[0]}"/}"
+	done
+	[[ $options == *" -C "* && $options != *" -F "* ]]
+}
+
 # Automatically add completion for all aliases to commands having completion functions
 function _bash-it-component-completion-callback-on-init-aliases() {
 	local aliasCommandFunction namespace="alias_completion"
 	local tmp_file completion_loader alias_name line completions chars
 	local alias_arg_words new_completion compl_func compl_call compl_wrapper alias_defn
 	local alias_cmd_quoted alias_args_quoted alias_last_word_quoted
+	local probe="_${namespace}::probe" command_is_quoted
 
 	# create array of function completion triggers, keeping multi-word triggers together
 	IFS=$'\n' read -d '' -ra completions < <(complete -p)
@@ -34,6 +45,18 @@ function _bash-it-component-completion-callback-on-init-aliases() {
 	completions=("${completions[@]#? * }")             # strip last option and arg, leaving only trigger(s)
 	completions=("${completions[@]#? }")               # strip anything missed
 	#TODO: this will fail on some completions...
+
+	# The above cannot skip a `complete -C` command which has arguments, so add those triggers
+	while read -r line; do
+		if _bash-it-alias-completion-is-external "$line"; then
+			completions+=("${line##* }")
+		fi
+	done < <(complete -p)
+
+	# `complete -p` of bash 3.2 prints the -C command unquoted, newer versions quote it
+	complete -C 'a b' "$probe"
+	[[ $(complete -p "$probe") == *"'a b'"* ]] && command_is_quoted=true
+	complete -r "$probe"
 
 	# create temporary file for wrapper functions and completions
 	tmp_file="$(mktemp -t "${namespace}-${RANDOM}XXXXXX")" || return 1
@@ -104,12 +127,14 @@ function _bash-it-component-completion-callback-on-init-aliases() {
 		compl_func="${new_completion/#* -F /}"
 		compl_func="${compl_func%% *}"
 		compl_call="\"$compl_func\""
-		if [[ -n $alias_args && "$new_completion" == *" -C "* && "$new_completion" != *" -F "* ]]; then
+		if _bash-it-alias-completion-is-external "$new_completion"; then
 			# An external command does the completion (terraform, vault, aws, ...). It reads COMP_LINE,
-			# so call it from a wrapper function too. `complete -p` prints the command quoted.
+			# so call it from a wrapper function, which can put the aliased command there.
 			compl_func="_bash-it-alias-completion-command"
 			compl_call="${new_completion#* -C }"
-			compl_call="$compl_func ${compl_call% *}"
+			compl_call="${compl_call% *}"
+			[[ -n ${command_is_quoted-} ]] || printf -v compl_call '%q' "$compl_call"
+			compl_call="$compl_func $compl_call"
 			new_completion="${new_completion%% -C *} -F $compl_func $alias_cmd"
 		fi
 		# avoid recursive call loops by ignoring our own functions
@@ -120,7 +145,7 @@ function _bash-it-component-completion-callback-on-init-aliases() {
 				# Create a wrapper without arguments.
 				# This allows identifying the completions added by this script on reload.
 				echo "function $compl_wrapper {
-				$compl_func \"\$@\"
+				$compl_call \"\$@\"
 				}" >> "$tmp_file"
 			else
 				# Create a wrapper inserting the alias arguments
