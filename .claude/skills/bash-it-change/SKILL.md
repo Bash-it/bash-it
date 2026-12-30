@@ -26,6 +26,9 @@ proves nothing.
 | `"${empty[@]}"` fails under `set -u` | `${a[@]+"${a[@]}"}` |
 | `VAR=x command cmd` loses `VAR` with a `DEBUG` trap and `functrace` (bats sets both) | `command env VAR=x cmd` |
 | `complete -p` prints the `-C` command unquoted; 5.x quotes it | handle both forms |
+| Under `set -e`, a failing `if command grep …` exits the shell. Upstream 3.2 only, not Apple's, so a macOS run does not show it; `install.sh` uses `set -e` | `\grep` in that condition (still skips aliases) |
+
+The macOS and container runs are different builds of 3.2. Neither replaces the other. As of December 2026, five `test/install` tests fail in the container on master for the reason in the last row.
 
 If a feature really needs Bash 4+, disable it cleanly with a logged reason, as
 `plugins/available/pack.plugin.bash` does, and say so in the docs and the PR.
