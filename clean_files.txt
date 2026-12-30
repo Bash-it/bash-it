@@ -16,6 +16,7 @@
 
 # root directories
 #
+.claude/skills/
 aliases/
 completion/
 custom/example.bash

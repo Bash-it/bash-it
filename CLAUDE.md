@@ -108,6 +108,8 @@ bash-it search docker
 
 ## Development Guidelines
 
+Before developing, fixing or reviewing anything, follow [`.claude/skills/bash-it-change`](.claude/skills/bash-it-change/SKILL.md).
+
 ### Git Workflow
 - **NEVER commit directly to master branch**
 - Master should always stay in sync with `origin/master`
