@@ -40,12 +40,15 @@ function __awskeys_help {
 }
 
 function __awskeys_get {
-	local ln
-	ln="$(grep -n "\[ *$1 *\]" "${AWS_SHARED_CREDENTIALS_FILE}" | cut -d ":" -f 1)"
-	if [[ -n "${ln}" ]]; then
-		tail -n +"${ln}" "${AWS_SHARED_CREDENTIALS_FILE}" | grep -F -m 2 -e "aws_access_key_id" -e "aws_secret_access_key"
-		tail -n +"${ln}" "${AWS_SHARED_CREDENTIALS_FILE}" | grep -F -m 1 "aws_session_token"
-	fi
+	# Only look inside the section of the given profile, not at the ones after it.
+	command awk -v profile="$1" '
+		/^[ \t]*\[/ {
+			gsub(/^[ \t]*\[[ \t]*|[ \t]*\].*$/, "")
+			found = ($0 == profile)
+			next
+		}
+		found && /^[ \t]*aws_(access_key_id|secret_access_key|session_token)[ \t]*=/
+	' "${AWS_SHARED_CREDENTIALS_FILE}"
 }
 
 function __awskeys_list {
@@ -67,9 +70,9 @@ function __awskeys_list {
 
 function __awskeys_show {
 	local p_keys
-	IFS=" " read -r -a p_keys <<< "$(__awskeys_get "$1")"
-	if [[ -n "${p_keys[*]}" ]]; then
-		echo "${p_keys[@]}"
+	p_keys="$(__awskeys_get "$1")"
+	if [[ -n "${p_keys}" ]]; then
+		echo "${p_keys}"
 	else
 		echo "Profile $1 not found in credentials file"
 	fi
@@ -77,14 +80,12 @@ function __awskeys_show {
 
 function __awskeys_export {
 	if [[ $(__awskeys_list) == *"$1"* ]]; then
-		local p_keys
-		IFS=" " read -r -a p_keys <<< "$(__awskeys_get "$1" | tr -d " ")"
-		if [[ -n "${p_keys[*]}" ]]; then
-			for p_key in "${p_keys[@]}"; do
-				local key="${p_key%=*}"
-				export "$(echo "${key}" | tr "[:lower:]" "[:upper:]")=${p_key#*=}"
-			done
-		fi
+		local p_key key
+		__awskeys_unset # don't mix with the keys of a previously exported profile
+		while IFS= read -r p_key; do
+			key="${p_key%%=*}"
+			export "$(echo "${key}" | tr "[:lower:]" "[:upper:]")=${p_key#*=}"
+		done < <(__awskeys_get "$1" | tr -d " \t")
 		export AWS_PROFILE="$1"
 	else
 		echo "Profile $1 not found in credentials file"
