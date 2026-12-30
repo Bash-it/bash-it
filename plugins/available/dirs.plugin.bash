@@ -98,8 +98,13 @@ function S() {
 		return 1
 	}
 
-	sed "/^$1=/d" "${BASH_IT_DIRS_BKS?}" > "${BASH_IT_DIRS_BKS?}.new" || return
-	command mv "${BASH_IT_DIRS_BKS?}.new" "${BASH_IT_DIRS_BKS?}"
+	# the file is sourced, so the name has to be a valid variable name
+	[[ $1 =~ ^[a-zA-Z_][a-zA-Z0-9_]*$ ]] || {
+		echo "${FUNCNAME[0]}: invalid bookmark name '$1' (use letters, digits and _)"
+		return 1
+	}
+
+	R "$1" || return
 	echo "$1"=\""${PWD}"\" >> "${BASH_IT_DIRS_BKS?}"
 	# shellcheck disable=SC1090
 	source "${BASH_IT_DIRS_BKS?}"
@@ -116,7 +121,10 @@ function R() {
 		return 1
 	}
 
-	sed "/^$1=/d" "${BASH_IT_DIRS_BKS?}" > "${BASH_IT_DIRS_BKS?}.new" || return
+	# literal prefix match, so that entries with invalid names can still be removed
+	# env, not VAR=x command: bash 3.2 drops that assignment under a DEBUG trap with functrace
+	# shellcheck disable=SC2016 # $0 belongs to awk
+	command env p="$1=" awk 'index($0, ENVIRON["p"]) != 1' "${BASH_IT_DIRS_BKS?}" > "${BASH_IT_DIRS_BKS?}.new" || return
 	command mv "${BASH_IT_DIRS_BKS?}.new" "${BASH_IT_DIRS_BKS?}"
 }
 
