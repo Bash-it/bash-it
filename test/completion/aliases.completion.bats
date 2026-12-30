@@ -112,3 +112,53 @@ function local_setup_file() {
 	assert_line --index 1 "line=ctest_cmd config use-context mi"
 	assert_line --index 2 "point=31"
 }
+
+@test "alias-completion: a command that completes itself may take arguments" {
+	function _alias_test_command() {
+		printf '[%s]' "$@"
+	}
+	complete -C "_alias_test_command --flag 'two words'" cargs_cmd
+	complete -W 'a -C b' cwords_cmd
+	alias cargs="cargs_cmd sub" cplain="cargs_cmd" cwords="cwords_cmd sub"
+
+	# The init callback ends a 'read -d ""' at EOF (status 1); see the test above.
+	set +e
+	load "${BASH_IT?}/completion/available/aliases.completion.bash"
+	set -e
+
+	# shellcheck disable=SC2030,SC2031 # each test sets its own COMP_WORDS
+	COMP_WORDS=(cargs mi) COMP_CWORD=1 COMP_LINE="cargs mi" COMP_POINT=8
+	COMPREPLY=()
+	_alias_completion::cargs cargs mi cargs || true
+	assert_equal "${COMPREPLY[*]}" "[--flag][two words][cargs_cmd][mi][sub]"
+
+	# shellcheck disable=SC2030,SC2031
+	COMP_WORDS=(cplain mi) COMP_CWORD=1 COMP_LINE="cplain mi" COMP_POINT=9
+	COMPREPLY=()
+	_alias_completion::cplain cplain mi cplain || true
+	assert_equal "${COMPREPLY[*]}" "[--flag][two words][cplain][mi][cplain]"
+
+	# "-C" inside a word list is not an option
+	run complete -p cwords
+	assert_output "complete -W 'a -C b' cwords"
+}
+
+@test "alias-completion: an alias that gains arguments is completed anew on reload" {
+	function _alias_test_command() {
+		printenv COMP_LINE
+	}
+	complete -C _alias_test_command creload_cmd
+	alias creload="creload_cmd"
+
+	set +e
+	load "${BASH_IT?}/completion/available/aliases.completion.bash"
+	alias creload="creload_cmd sub"
+	_bash-it-component-completion-callback-on-init-aliases
+	set -e
+
+	# shellcheck disable=SC2030,SC2031
+	COMP_WORDS=(creload mi) COMP_CWORD=1 COMP_LINE="creload mi" COMP_POINT=10
+	COMPREPLY=()
+	_alias_completion::creload creload mi creload || true
+	assert_equal "${COMPREPLY[*]}" "creload_cmd sub mi"
+}
