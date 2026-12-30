@@ -81,7 +81,7 @@ function battery_charge() {
 		no)
 			echo ""
 			;;
-		9*)
+		100 | 9*)
 			echo "${full_color}${f_c}${f_c}${f_c}${f_c}${f_c}${normal?}"
 			;;
 		8*)

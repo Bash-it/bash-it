@@ -104,8 +104,7 @@ function S() {
 		return 1
 	}
 
-	sed "/^$1=/d" "${BASH_IT_DIRS_BKS?}" > "${BASH_IT_DIRS_BKS?}.new" || return
-	command mv "${BASH_IT_DIRS_BKS?}.new" "${BASH_IT_DIRS_BKS?}" || return
+	R "$1" || return
 	# escape what stays active inside double quotes, so that sourcing cannot run the path
 	local dir
 	dir="$(printf '%s' "${PWD}" | command sed 's/[\\"$`]/\\&/g')"
@@ -126,8 +125,9 @@ function R() {
 	}
 
 	# literal prefix match, so that entries with invalid names can still be removed
-	# not an env assignment: bash 3.2 drops one before `command` under a DEBUG trap
-	command awk 'BEGIN { p = ARGV[1]; delete ARGV[1] } index($0, p) != 1' "$1=" "${BASH_IT_DIRS_BKS?}" > "${BASH_IT_DIRS_BKS?}.new" || return
+	# env, not VAR=x command: bash 3.2 drops that assignment under a DEBUG trap with functrace
+	# shellcheck disable=SC2016 # $0 belongs to awk
+	command env p="$1=" awk 'index($0, ENVIRON["p"]) != 1' "${BASH_IT_DIRS_BKS?}" > "${BASH_IT_DIRS_BKS?}.new" || return
 	command mv "${BASH_IT_DIRS_BKS?}.new" "${BASH_IT_DIRS_BKS?}"
 }
 

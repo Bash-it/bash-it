@@ -784,7 +784,7 @@ _bash-it-profile-load-parse-profile() {
 
 	local -i num=0
 	local line enable_func subdirectory component to_enable bad
-	while read -r -a line; do
+	while read -r -a line || [[ -n "${line[*]:-}" ]]; do
 		((++num))
 		# Ignore comments and empty lines
 		[[ -z "${line[*]:-}" || "${line[*]:-}" =~ ^#.* ]] && continue

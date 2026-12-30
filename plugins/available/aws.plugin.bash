@@ -40,24 +40,27 @@ function __awskeys_help {
 }
 
 function __awskeys_get {
-	local ln
-	ln="$(grep -n "\[ *$1 *\]" "${AWS_SHARED_CREDENTIALS_FILE}" | cut -d ":" -f 1)"
-	if [[ -n "${ln}" ]]; then
-		tail -n +"${ln}" "${AWS_SHARED_CREDENTIALS_FILE}" | grep -F -m 2 -e "aws_access_key_id" -e "aws_secret_access_key"
-		tail -n +"${ln}" "${AWS_SHARED_CREDENTIALS_FILE}" | grep -F -m 1 "aws_session_token"
-	fi
+	# Only look inside the section of the given profile, not at the ones after it.
+	command awk -v profile="$1" '
+		/^[ \t]*\[/ {
+			gsub(/^[ \t]*\[[ \t]*|[ \t]*\].*$/, "")
+			found = ($0 == profile)
+			next
+		}
+		found && /^[ \t]*aws_(access_key_id|secret_access_key|session_token)[ \t]*=/
+	' "${AWS_SHARED_CREDENTIALS_FILE}"
 }
 
 function __awskeys_list {
 	local credentials_list
 	credentials_list="$(
-		grep -E '^\[ *[a-zA-Z0-9_-]+ *\]$' "${AWS_SHARED_CREDENTIALS_FILE}"
+		grep -E '^\[ *[a-zA-Z0-9_-]+ *\][[:space:]]*$' "${AWS_SHARED_CREDENTIALS_FILE}"
 		grep "\[profile" "${AWS_CONFIG_FILE}" | sed "s|\[profile |\[|g" | sort -u
 	)"
 	if [[ -n "${credentials_list}" ]]; then
 		echo -e "Available credentials profiles:\n"
 		for profile in ${credentials_list}; do
-			echo "    $(echo "${profile}" | tr -d "[]")"
+			echo "    $(echo "${profile}" | tr -d "[]\r")"
 		done
 		echo
 	else
@@ -67,24 +70,22 @@ function __awskeys_list {
 
 function __awskeys_show {
 	local p_keys
-	IFS=" " read -r -a p_keys <<< "$(__awskeys_get "$1")"
-	if [[ -n "${p_keys[*]}" ]]; then
-		echo "${p_keys[@]}"
+	p_keys="$(__awskeys_get "$1")"
+	if [[ -n "${p_keys}" ]]; then
+		echo "${p_keys}"
 	else
 		echo "Profile $1 not found in credentials file"
 	fi
 }
 
 function __awskeys_export {
-	if [[ $(__awskeys_list) == *"$1"* ]]; then
-		local p_keys
-		IFS=" " read -r -a p_keys <<< "$(__awskeys_get "$1" | tr -d " ")"
-		if [[ -n "${p_keys[*]}" ]]; then
-			for p_key in "${p_keys[@]}"; do
-				local key="${p_key%=*}"
-				export "$(echo "${key}" | tr "[:lower:]" "[:upper:]")=${p_key#*=}"
-			done
-		fi
+	if __awskeys_list | command grep -xF -- "    $1" > /dev/null; then
+		local p_key key
+		__awskeys_unset # don't mix with the keys of a previously exported profile
+		while IFS= read -r p_key; do
+			key="${p_key%%=*}"
+			export "$(echo "${key}" | tr "[:lower:]" "[:upper:]")=${p_key#*=}"
+		done < <(__awskeys_get "$1" | tr -d " \t\r")
 		export AWS_PROFILE="$1"
 	else
 		echo "Profile $1 not found in credentials file"
@@ -96,7 +97,7 @@ function __awskeys_unset {
 }
 
 function __awskeys_comp {
-	local cur prev opts
+	local cur prev opts line
 	COMPREPLY=()
 	cur="${COMP_WORDS[COMP_CWORD]}"
 	prev="${COMP_WORDS[COMP_CWORD - 1]}"
@@ -110,12 +111,12 @@ function __awskeys_comp {
 		show | export)
 			local profile_list
 			profile_list="$(__awskeys_list | grep "    ")"
-			mapfile -t COMPREPLY < <(compgen -W "${profile_list}" -- "${cur}")
+			while IFS='' read -r line; do COMPREPLY+=("$line"); done < <(compgen -W "${profile_list}" -- "${cur}")
 			return 0
 			;;
 	esac
 
-	mapfile -t COMPREPLY < <(compgen -W "${opts}" -- "${cur}")
+	while IFS='' read -r line; do COMPREPLY+=("$line"); done < <(compgen -W "${opts}" -- "${cur}")
 
 	return 0
 }
