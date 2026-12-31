@@ -15,17 +15,32 @@ function _get_sshagent_pid_from_env_file() {
 }
 
 function _get_process_status_field() {
-	# uses /proc filesystem
+	# uses /proc filesystem, or `ps` where there is none (e.g. macOS)
 	local \
 		pid \
 		status_file \
-		field
+		field \
+		value
 	pid="${1}"
 	field="${2}"
 	status_file="/proc/${pid}/status"
 	if ! { [[ -d "${status_file%/*}" ]] \
 		&& [[ -r "${status_file}" ]]; }; then
-		echo ""
+		case "${field}" in
+			Name)
+				# may be a full path
+				value="$(command ps -o comm= -p "${pid}" 2> /dev/null)"
+				echo "${value##*/}"
+				;;
+			State)
+				# may have modifiers after the state letter, e.g. "Ss"
+				value="$(command ps -o state= -p "${pid}" 2> /dev/null)"
+				echo "${value:0:1}"
+				;;
+			*)
+				echo ""
+				;;
+		esac
 		return
 	fi
 	grep "${field}:" "${status_file}" \
@@ -36,12 +51,12 @@ function _get_process_status_field() {
 
 function _is_item_in_list() {
 	local item
-	for item in "${@:1}"; do
+	for item in "${@:2}"; do
 		if [[ "${item}" == "${1}" ]]; then
-			return 1
+			return 0
 		fi
 	done
-	return 0
+	return 1
 }
 
 function _is_proc_alive_at_pid() {
@@ -110,8 +125,9 @@ function _ensure_sshagent_dead() {
 	[[ -n "${agent_pid}" ]] \
 		|| return # no pid - no problem
 
-	_is_proc_alive_at_pid "${agent_pid}" \
-		|| return # process is not alive - no problem
+	# a stopped agent must be killed too, so check only the name
+	[[ "$(_get_process_status_field "${agent_pid}" "Name")" == "ssh-agent" ]] \
+		|| return # process is not there - no problem
 
 	echo -e -n "Killing ssh-agent (pid:${agent_pid}) ... "
 	kill -9 "${agent_pid}" && echo "DONE" || echo "FAILED"
