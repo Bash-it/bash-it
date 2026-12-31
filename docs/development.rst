@@ -41,17 +41,20 @@ The main ``bash_it.sh`` script loads the frameworks individual components in the
 
 * ``vendor/github.com/erichs/composure/composure.sh``
 * ``lib/log.bash``
-* ``vendor/init.d/*.bash``
-* Files in ``lib`` with the exception of ``appearance.bash`` - this means that ``log.bash`` is loaded again here (possible improvement?)
+* Files in ``lib`` - this means that ``log.bash`` is loaded again here (possible improvement?)
 * Enabled ``aliases``
 * Enabled ``plugins``
 * Enabled ``completions``
-* ``themes/colors.theme.bash``
-* ``themes/base.theme.bash``
-* ``lib/appearance.bash``\ , which loads the selected theme
+* If ``BASH_IT_THEME`` is set:
+
+  * ``themes/githelpers.theme.bash``
+  * ``themes/p4helpers.theme.bash``
+  * ``themes/base.theme.bash``
+  * The selected theme
+
 * Custom ``aliases``
-* Custom ``plugins``
 * Custom ``completions``
+* Custom ``plugins``
 * Additional custom files from either ``$BASH_IT/custom`` or ``$BASH_IT_CUSTOM``
 
 This order is subject to change.
@@ -97,7 +100,7 @@ in the repositories ``README`` file and a website for the original repository ha
 repositories.
 
 To support a flexible loading of external libraries, a file unique to the vendored
-library must be placed in ``vendor/init.d/`` with the ``.bash`` extension.
+library must be placed in ``lib/`` with the ``.bash`` extension.
 
 Rebasing a feature branch with an added/updated vendored library
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -150,7 +153,7 @@ The callback name should be ``{PLUGIN_NAME}_on_disable``\ , you can see ``gitsta
 Library Finalization Callback
 -----------------------------
 
-Specifically for Bash-it library code, e.g. in the `lib` subdirectory, a hook is available to run some code at the very end of the main loader script after all other code has been loaded. For example, `lib/theme` uses `_bash_it_library_finalize_hook+=('_bash_it_appearance_scm_init')` to add a function to be called after all plugins have been loaded.
+Specifically for Bash-it library code, e.g. in the `lib` subdirectory, a hook is available to run some code at the very end of the main loader script after all other code has been loaded. For example, `themes/base.theme.bash` uses `_bash_it_library_finalize_hook+=('_bash_it_appearance_scm_init')` to add a function to be called after all plugins have been loaded.
 
 Using the pre-commit hook
 -------------------------
