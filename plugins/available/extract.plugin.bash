@@ -59,14 +59,14 @@ End-Of-Usage
 				*.tar.xz | *.txz) tar "x${verbose}Jf" "$1" -C "$filedirname/$targetdirname" ;;
 				*.tar.Z) tar "x${verbose}Zf" "$1" -C "$filedirname/$targetdirname" ;;
 				*.bz2) bunzip2 "$1" ;;
-				*.deb) dpkg-deb -x"${verbose}" "$1" "${1:0:-4}" ;;
+				*.deb) dpkg-deb -x"${verbose}" "$1" "${1%.deb}" ;;
 				*.pax.gz)
 					gunzip "$1"
-					set -- "$@" "${1:0:-3}"
+					set -- "$@" "${1%.gz}"
 					;;
 				*.gz) gunzip "$1" ;;
 				*.pax) pax -r -f "$1" ;;
-				*.pkg) pkgutil --expand "$1" "${1:0:-4}" ;;
+				*.pkg) pkgutil --expand "$1" "${1%.pkg}" ;;
 				*.rar) unrar x "$1" ;;
 				*.rpm) rpm2cpio "$1" | cpio -idm"${verbose}" ;;
 				*.tar) tar "x${verbose}f" "$1" -C "$filedirname/$targetdirname" ;;
