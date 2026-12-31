@@ -25,7 +25,7 @@ Bash-it is a collection of community Bash commands and scripts for Bash 3.2+, pr
 
 ### Loading Order
 
-1. Libraries (except appearance)
+1. Libraries
 2. Global enabled directory
 3. Enabled aliases, plugins, completions
 4. Theme files (if BASH_IT_THEME is set)
