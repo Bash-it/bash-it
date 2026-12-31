@@ -85,3 +85,44 @@ function extract_nounset() {
 
 	assert_extracted_in_place "${first}" "${second}"
 }
+
+@test 'plugins extract: pkg destination removes only the last suffix' {
+	local archive="${BATS_TEST_TMPDIR?}/my package.pkg.pkg"
+	touch "$archive"
+	# shellcheck disable=SC2329
+	pkgutil() { printf '<%s>\n' "$@"; }
+
+	run extract "$archive"
+	assert_success
+	assert_output "<--expand>
+<$archive>
+<${archive%.pkg}>"
+}
+
+@test 'plugins extract: deb destination removes only the last suffix' {
+	local archive="${BATS_TEST_TMPDIR?}/my package.deb.deb"
+	touch "$archive"
+	# shellcheck disable=SC2329
+	dpkg-deb() { printf '<%s>\n' "$@"; }
+
+	run extract -v "$archive"
+	assert_success
+	assert_output "<-xv>
+<$archive>
+<${archive%.deb}>"
+}
+
+@test 'plugins extract: pax.gz is unpacked after decompression' {
+	local archive="${BATS_TEST_TMPDIR?}/my archive.pax"
+	printf 'archive content\n' > "$archive"
+	gzip "$archive"
+	# shellcheck disable=SC2329
+	pax() {
+		[[ $1 == -r && $2 == -f ]] || return 1
+		cat "$3"
+	}
+
+	run extract "${archive}.gz"
+	assert_success
+	assert_output 'archive content'
+}
