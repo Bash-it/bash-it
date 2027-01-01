@@ -33,10 +33,18 @@ function git_revert() {
 	about 'applies changes to HEAD that revert all changes after this commit'
 	group 'git'
 
-	git reset "${1:?}"
-	git reset --soft "HEAD@{1}"
-	git commit -m "Revert to ${1}"
-	git reset --hard
+	if ! git rev-parse --quiet --verify "${1:?}^{commit}" > /dev/null; then
+		echo "Commit ${1} does not exist"
+		return 1
+	fi
+	if ! git diff --cached --quiet; then
+		echo "You have staged changes, please commit or unstage them"
+		return 1
+	fi
+
+	# Unlike `git reset --hard`, this stops when local changes are in the way and keeps all others.
+	git update-index -q --refresh
+	git read-tree -m -u HEAD "$1" && git commit -m "Revert to ${1}"
 }
 
 function git_rollback() {
