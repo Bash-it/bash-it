@@ -4,14 +4,18 @@
 
 function _bash-it-preview() {
 	local -x BASH_IT_THEME BASH_IT_LOG_LEVEL # -x: the preview shell must inherit them
-	local themes IFS=$'\n' cur
+	local -a themes=()
+	local theme IFS=$'\n' cur
 
-	if [[ $# -gt '0' ]]; then
+	# bash-it passes an empty argument by default, and completion offers "all".
+	if [[ $# -gt 1 || (-n "${1:-}" && "$1" != "all") ]]; then
 		themes=("$@")
 	else
-		themes=("${BASH_IT?}/themes"/*/*.theme.bash)
-		themes=("${themes[@]##*/}")
-		themes=("${themes[@]%.theme.bash}")
+		# Bash 3.2 can join the names when stripping prefixes from the whole array.
+		for theme in "${BASH_IT?}/themes"/*/*.theme.bash; do
+			theme="${theme##*/}"
+			themes+=("${theme%.theme.bash}")
+		done
 	fi
 
 	if [[ ${COMP_CWORD:-} -gt '0' ]]; then
